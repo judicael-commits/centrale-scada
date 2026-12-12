@@ -1,0 +1,288 @@
+[
+    {
+        "id": "c4b8a1564185094f",
+        "type": "tab",
+        "label": "Flux 2",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "4c51ce022b7dcfe9",
+        "type": "mqtt in",
+        "z": "c4b8a1564185094f",
+        "name": "Alternateur 1",
+        "topic": "centrale/alternateur1",
+        "qos": "1",
+        "datatype": "json",
+        "broker": "61be669ef77e64a3",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 110,
+        "y": 160,
+        "wires": [
+            [
+                "2bf62f85ea23d758",
+                "8ae8fe4ed6c8912c"
+            ]
+        ]
+    },
+    {
+        "id": "bb31a22f3afda1fe",
+        "type": "mqtt in",
+        "z": "c4b8a1564185094f",
+        "name": "Alternateur 2",
+        "topic": "centrale/alternateur2",
+        "qos": "2",
+        "datatype": "json",
+        "broker": "61be669ef77e64a3",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 110,
+        "y": 320,
+        "wires": [
+            [
+                "2bf62f85ea23d758",
+                "8ae8fe4ed6c8912c"
+            ]
+        ]
+    },
+    {
+        "id": "2bf62f85ea23d758",
+        "type": "debug",
+        "z": "c4b8a1564185094f",
+        "name": "debug 2",
+        "active": false,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 140,
+        "y": 240,
+        "wires": []
+    },
+    {
+        "id": "95e534eaa7def0f7",
+        "type": "ui-template",
+        "z": "c4b8a1564185094f",
+        "group": "c4ca5a32e6d0041f",
+        "page": "",
+        "ui": "",
+        "name": "turbine/alternateur ",
+        "order": 1,
+        "width": "0",
+        "height": "0",
+        "head": "",
+        "format": "<template>\n  <div class=\"scada-pro\">\n    <!-- Barre supérieure -->\n    <div class=\"top-bar\">\n      <div class=\"title-box\">\n        <span class=\"status-dot\" :style=\"{background: commOk ? '#10b981' : '#ef4444'}\"></span>\n        <div>\n          <h1>CENTRALE D’ANDRETSEMBOKA — SUPERVISION SCADA 3D</h1>\n          <p>ANKAZOMIRIOTRA • 2 × 75 kVA (150 kVA) • 410 V AC • 50 Hz • {{ commOk ? 'ESP32 CONNECTÉ' : 'ATTENTE ESP32' }}</p>\n        </div>\n      </div>\n      <div class=\"global-kpi\">\n        <span>PUISSANCE TOTALE CENTRALE</span>\n        <strong>{{ (Number(g1.kw) + Number(g2.kw)).toFixed(1) }} <small>kW / 150 kVA</small></strong>\n      </div>\n    </div>\n\n    <!-- Disposition : Boutons à gauche (200px) | 3D compacte au milieu (340px) | Valeurs géantes à droite (tout le reste) -->\n    <div class=\"main-layout\">\n      <!-- COLONNE GAUCHE : Boutons -->\n      <div class=\"col-left\">\n        <div class=\"sec-lbl\">1. CHOIX DU GROUPE</div>\n        <button class=\"nav-btn\" :class=\"{active: sel === 1}\" @click=\"sel = 1\">\n          GROUPE 01 <span class=\"mini-dot\" :style=\"{background: g1.rpm > 100 ? '#10b981' : '#64748b'}\"></span>\n        </button>\n        <button class=\"nav-btn\" :class=\"{active: sel === 2}\" @click=\"sel = 2\">\n          GROUPE 02 <span class=\"mini-dot\" :style=\"{background: g2.rpm > 100 ? '#10b981' : '#64748b'}\"></span>\n        </button>\n\n        <div class=\"sec-lbl\" style=\"margin-top:6px;\">2. COMMANDES G0{{ sel }}</div>\n        <button class=\"nav-btn btn-m\" @click=\"cmd(true)\" :disabled=\"cur.running\">▶ MARCHE</button>\n        <button class=\"nav-btn btn-a\" @click=\"cmd(false)\" :disabled=\"!cur.running\">⏹ ARRÊT</button>\n\n        <div class=\"sec-lbl\" style=\"margin-top:6px;\">3. AFFICHER MESURES</div>\n        <button class=\"nav-btn\" :class=\"{selTab: tab === 'U'}\" @click=\"tab = 'U'\">⚡ TENSIONS</button>\n        <button class=\"nav-btn\" :class=\"{selTab: tab === 'I'}\" @click=\"tab = 'I'\">🔌 COURANTS</button>\n        <button class=\"nav-btn\" :class=\"{selTab: tab === 'P'}\" @click=\"tab = 'P'\">📊 PUISSANCE</button>\n        <button class=\"nav-btn\" :class=\"{selTab: tab === 'T'}\" @click=\"tab = 'T'\" :style=\"{borderColor: maxTemp >= 80 ? '#ef4444' : ''}\">🌡 TEMPÉRATURES</button>\n      </div>\n\n      <!-- COLONNE MILIEU : 3D compacte (uniquement les 2 groupes turbine-alternateur) -->\n      <div class=\"col-center\" ref=\"box3d\">\n        <div class=\"hud-top\">\n          <span>G01: <b :style=\"{color: g1.rpm>100?'#10b981':'#94a3b8'}\">{{ Math.round(g1.rpm) }} tr/min</b></span>\n          <span>G02: <b :style=\"{color: g2.rpm>100?'#10b981':'#94a3b8'}\">{{ Math.round(g2.rpm) }} tr/min</b></span>\n        </div>\n        <div class=\"hud-footer\">🖱 Glisser pour pivoter • Molette zoom</div>\n      </div>\n\n      <!-- COLONNE DROITE LARGE : Affichage géant avec animations propres à chaque grandeur -->\n      <div class=\"col-right\">\n        <div class=\"card-head\">\n          <div>\n            <h2>{{ tabTitle }}</h2>\n            <span class=\"g-badge\">GROUPE 0{{ sel }} — {{ cur.rpm > 100 ? 'EN SERVICE (1500 TR/MIN)' : 'À L’ARRÊT (0 TR/MIN)' }}</span>\n          </div>\n          <div class=\"quick-switch\">\n            <button :class=\"{qOn: sel===1}\" @click=\"sel=1\">G01</button>\n            <button :class=\"{qOn: sel===2}\" @click=\"sel=2\">G02</button>\n          </div>\n        </div>\n\n        <!-- 1. TENSIONS : Jauge circulaire animée (410 V) -->\n        <div v-if=\"tab === 'U'\" class=\"anim-grid-3\">\n          <div v-for=\"(u, idx) in [cur.u12, cur.u23, cur.u31]\" :key=\"idx\" class=\"anim-card\">\n            <span class=\"lbl\">TENSION {{ ['U12 (L1-L2)', 'U23 (L2-L3)', 'U31 (L3-L1)'][idx] }}</span>\n            <svg viewBox=\"0 0 120 75\" class=\"gauge-svg\">\n              <path d=\"M 15 65 A 45 45 0 0 1 105 65\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"10\" stroke-linecap=\"round\"/>\n              <path d=\"M 15 65 A 45 45 0 0 1 105 65\" fill=\"none\" stroke=\"#38bdf8\" stroke-width=\"10\" stroke-linecap=\"round\"\n                :stroke-dasharray=\"141\" :stroke-dashoffset=\"141 - (Math.min(450, Number(u)) / 450) * 141\" class=\"smooth-svg\"/>\n            </svg>\n            <strong class=\"giant-num\">{{ Number(u).toFixed(1) }} <small>V</small></strong>\n            <span class=\"sub-tag\">Nominal : 410 V AC</span>\n          </div>\n        </div>\n\n        <!-- 2. COURANTS : Bargraphes de flux électrique animés (In = 106 A) -->\n        <div v-if=\"tab === 'I'\" class=\"anim-grid-3\">\n          <div v-for=\"(amp, idx) in [cur.i1, cur.i2, cur.i3]\" :key=\"idx\" class=\"anim-card\">\n            <span class=\"lbl\">COURANT PHASE {{ idx + 1 }}</span>\n            <div class=\"amp-track\">\n              <div class=\"amp-fill\" :class=\"{flowing: Number(amp) > 1}\" :style=\"{height: Math.min(100, (Number(amp)/120)*100) + '%'}\"></div>\n            </div>\n            <strong class=\"giant-num\">{{ Number(amp).toFixed(1) }} <small>A</small></strong>\n            <span class=\"sub-tag\">Charge : {{ Math.round((Number(amp)/106)*100) }}% (In=106A)</span>\n          </div>\n        </div>\n\n        <!-- 3. PUISSANCE & FRÉQUENCE : Onde 50 Hz + Barre kW + Jauge cos φ -->\n        <div v-if=\"tab === 'P'\" class=\"anim-grid-3\">\n          <div class=\"anim-card\">\n            <span class=\"lbl\">PUISSANCE ACTIVE</span>\n            <div class=\"pwr-bar-bg\">\n              <div class=\"pwr-bar-fill\" :style=\"{width: Math.min(100, (Number(cur.kw)/75)*100) + '%'}\"></div>\n            </div>\n            <strong class=\"giant-num\" style=\"color:#38bdf8;\">{{ Number(cur.kw).toFixed(2) }} <small>kW</small></strong>\n            <span class=\"sub-tag\">Capacité Groupe : 75 kVA</span>\n          </div>\n\n          <div class=\"anim-card\">\n            <span class=\"lbl\">FRÉQUENCE RÉSEAU</span>\n            <div class=\"freq-ring\" :class=\"{spinSlow: Number(cur.freq) > 10}\">\n              <span>{{ Number(cur.freq) > 10 ? '50Hz' : '0Hz' }}</span>\n            </div>\n            <strong class=\"giant-num\" style=\"color:#10b981;\">{{ Number(cur.freq).toFixed(2) }} <small>Hz</small></strong>\n            <span class=\"sub-tag\">Synchronisme Réseau</span>\n          </div>\n\n          <div class=\"anim-card\">\n            <span class=\"lbl\">FACTEUR DE PUISSANCE</span>\n            <div class=\"cos-meter\">\n              <div class=\"cos-needle\" :style=\"{transform: 'rotate(' + ((Number(cur.cosphi) - 0.5) * 160 - 40) + 'deg)'}\"></div>\n            </div>\n            <strong class=\"giant-num\">{{ Number(cur.cosphi).toFixed(2) }} <small>cos φ</small></strong>\n            <span class=\"sub-tag\">Qualité d'énergie</span>\n          </div>\n        </div>\n\n        <!-- 4. TEMPÉRATURES PT100 : Thermomètres animés + Seuils 80/90/95°C -->\n        <div v-if=\"tab === 'T'\" class=\"temp-panel\">\n          <div class=\"alarm-strip\" :style=\"{background: alarm.col}\">\n            {{ alarm.txt }}\n            <button v-if=\"maxTemp >= 80\" class=\"ack-mini\" @click=\"ack\">✔ ACQUITTER</button>\n          </div>\n          <div class=\"anim-grid-4\">\n            <div v-for=\"(t, idx) in cur.temps\" :key=\"idx\" class=\"anim-card\" :style=\"{borderColor: t>=90?'#ef4444':t>=80?'#f59e0b':'#1e3a5f'}\">\n              <span class=\"lbl\">{{ idx === 3 ? 'T4 PALIER / AIR' : 'T'+(idx+1)+' BOBINAGE' }}</span>\n              <div class=\"thermo-tube\">\n                <div class=\"thermo-mercury\" :style=\"{height: Math.min(100, (Number(t)/110)*100) + '%', background: t>=90?'#ef4444':t>=80?'#f59e0b':'#10b981'}\"></div>\n              </div>\n              <strong class=\"giant-num\" style=\"font-size:30px;\" :style=\"{color: t>=90?'#ef4444':t>=80?'#f59e0b':'#10b981'}\">{{ Number(t).toFixed(1) }} <small>°C</small></strong>\n            </div>\n          </div>\n        </div>\n      </div>\n    </div>\n  </div>\n</template>\n<script>\nexport default {\n  data() {\n    return {\n      sel: 1, tab: 'U', commOk: false, lastRx: 0,\n      g1: { running: false, stopped: false, rpm: 0, u12: 0, u23: 0, u31: 0, i1: 0, i2: 0, i3: 0, freq: 0, kw: 0, cosphi: 0, temps: Array.of(0, 0, 0, 0) },\n      g2: { running: false, stopped: false, rpm: 0, u12: 0, u23: 0, u31: 0, i1: 0, i2: 0, i3: 0, freq: 0, kw: 0, cosphi: 0, temps: Array.of(0, 0, 0, 0) }\n    };\n  },\n  computed: {\n    cur() { return this.sel === 1 ? this.g1 : this.g2; },\n    maxTemp() { return Math.max.apply(null, this.cur.temps); },\n    tabTitle() {\n      return { U: 'TENSIONS TRIPHASÉES (410 V)', I: 'COURANTS DE PHASE (In = 106 A)', P: 'PUISSANCE ACTIVE & FRÉQUENCE', T: 'SURVEILLANCE THERMIQUE PT100' }[this.tab];\n    },\n    alarm() {\n      const m = this.maxTemp;\n      if (m >= 95) return { col: '#dc2626', txt: '⚠ CRITIQUE ≥ 95°C (' + m.toFixed(1) + '°C)' };\n      if (m >= 90) return { col: '#dc2626', txt: '⚠ ALARME HAUTE ≥ 90°C (' + m.toFixed(1) + '°C)' };\n      if (m >= 80) return { col: '#d97706', txt: '⚡ PRÉALARME ≥ 80°C (' + m.toFixed(1) + '°C)' };\n      return { col: '#059669', txt: '● TEMPÉRATURES NORMALES (< 80°C)' };\n    }\n  },\n  watch: {\n    msg(m) {\n      if (!m || !m.payload) return;\n      this.commOk = true;\n      this.lastRx = Date.now();\n\n      if (m.payload.g1 && m.payload.g1.freq !== undefined) {\n        if (this.g1.stopped || Number(m.payload.g1.freq) <= 10) {\n          this.zeroGroup(this.g1);\n        } else {\n          Object.assign(this.g1, m.payload.g1);\n          this.g1.running = true;\n        }\n      }\n      if (m.payload.g2 && m.payload.g2.freq !== undefined) {\n        if (this.g2.stopped || Number(m.payload.g2.freq) <= 10) {\n          this.zeroGroup(this.g2);\n        } else {\n          Object.assign(this.g2, m.payload.g2);\n          this.g2.running = true;\n        }\n      }\n    }\n  },\n  methods: {\n    zeroGroup(g) {\n      g.running = false;\n      g.rpm = 0;\n      g.u12 = 0; g.u23 = 0; g.u31 = 0;\n      g.i1 = 0; g.i2 = 0; g.i3 = 0;\n      g.freq = 0; g.kw = 0; g.cosphi = 0;\n      g.temps = Array.of(0, 0, 0, 0);\n    },\n    cmd(st) {\n      if (!st) {\n        this.cur.stopped = true;\n        this.zeroGroup(this.cur);\n      } else {\n        this.cur.stopped = false;\n        this.cur.running = true;\n      }\n      this.send({ payload: { command: st ? 'START' : 'STOP', groupe: this.sel } });\n    },\n    ack() { this.send({ payload: { command: 'ACK', groupe: this.sel } }); },\n    buildScene() {\n      const box = this.$refs.box3d;\n      const w = box.clientWidth || 350, h = 470;\n      const scene = new THREE.Scene();\n      scene.background = new THREE.Color(0x050b16);\n\n      const camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 100);\n      let camYaw = 0.72, camPitch = 0.45, camDist = 10.5, drag = false, lx = 0, ly = 0;\n\n      const renderer = new THREE.WebGLRenderer({ antialias: true });\n      renderer.setSize(w, h);\n      box.appendChild(renderer.domElement);\n\n      renderer.domElement.addEventListener('mousedown', e => { drag = true; lx = e.clientX; ly = e.clientY; });\n      window.addEventListener('mouseup', () => { drag = false; });\n      renderer.domElement.addEventListener('mousemove', e => {\n        if (!drag) return;\n        camYaw -= (e.clientX - lx) * 0.008;\n        camPitch = Math.max(0.10, Math.min(1.3, camPitch + (e.clientY - ly) * 0.008));\n        lx = e.clientX; ly = e.clientY;\n      });\n      renderer.domElement.addEventListener('wheel', e => {\n        e.preventDefault();\n        camDist = Math.max(5.5, Math.min(18, camDist + e.deltaY * 0.006));\n      });\n\n      scene.add(new THREE.AmbientLight(0x94a3b8, 0.85));\n      const keyLight = new THREE.DirectionalLight(0xffffff, 1.8);\n      keyLight.position.set(8, 15, 10); scene.add(keyLight);\n      const blueRim = new THREE.PointLight(0x38bdf8, 2.0, 22);\n      blueRim.position.set(-6, 5, 5); scene.add(blueRim);\n      const orangeRim = new THREE.PointLight(0xf97316, 1.8, 18);\n      orangeRim.position.set(0, 3, -5); scene.add(orangeRim);\n\n      scene.add(new THREE.GridHelper(14, 20, 0x0284c7, 0x0f172a));\n\n      const makeShellMat = (hex, metal, rough) => new THREE.MeshStandardMaterial({ color: hex, metalness: metal, roughness: rough, transparent: true, opacity: 0.25 });\n      const darkMetal = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.82, roughness: 0.3 });\n      const chromeSteel = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.95, roughness: 0.12 });\n      const bronzeCopper = new THREE.MeshStandardMaterial({ color: 0xd97706, emissive: 0x9a3412, emissiveIntensity: 0.25, metalness: 0.92, roughness: 0.18 });\n\n      const createRealisticUnit = (zPos) => {\n        const root = new THREE.Group();\n        root.position.set(0, 0, zPos);\n\n        const blueShell = makeShellMat(0x1d4ed8, 0.78, 0.24);\n        const rearShell = makeShellMat(0xe2e8f0, 0.9, 0.15);\n\n        const basePlate = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.28, 2.2), darkMetal);\n        basePlate.position.y = 0.14; root.add(basePlate);\n        [-1.8, 1.8].forEach(fx => {\n          [-0.9, 0.9].forEach(fz => {\n            const foot = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.45, 0.32), blueShell);\n            foot.position.set(fx, 0.48, fz); root.add(foot);\n          });\n        });\n\n        const rotorGroup = new THREE.Group();\n        rotorGroup.position.y = 1.45;\n        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 6.6, 28), chromeSteel);\n        shaft.rotation.z = Math.PI / 2; rotorGroup.add(shaft);\n\n        const turbineWheel = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.55, 0.9, 24), chromeSteel);\n        turbineWheel.rotation.z = Math.PI / 2; turbineWheel.position.x = -2.0; rotorGroup.add(turbineWheel);\n        for (let b = 0; b < 14; b++) {\n          const ang = (b / 14) * Math.PI * 2;\n          const blade = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.22, 0.05), chromeSteel);\n          blade.position.set(-2.0, Math.cos(ang) * 0.68, Math.sin(ang) * 0.68);\n          blade.rotation.x = ang; blade.rotation.y = 0.35;\n          rotorGroup.add(blade);\n        }\n\n        const rotorCore = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.56, 1.85, 32), darkMetal);\n        rotorCore.rotation.z = Math.PI / 2; rotorCore.position.x = 0.2; rotorGroup.add(rotorCore);\n        for (let r = 0; r < 18; r++) {\n          const ang = (r / 18) * Math.PI * 2;\n          const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.9, 8), bronzeCopper);\n          bar.rotation.z = Math.PI / 2; bar.rotation.y = 0.18;\n          bar.position.set(0.2, Math.cos(ang) * 0.57, Math.sin(ang) * 0.57);\n          rotorGroup.add(bar);\n        }\n\n        const fanHub = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.25, 20), chromeSteel);\n        fanHub.rotation.z = Math.PI / 2; fanHub.position.x = 2.0; rotorGroup.add(fanHub);\n        for (let f = 0; f < 10; f++) {\n          const ang = (f / 10) * Math.PI * 2;\n          const fBlade = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.42, 0.04), chromeSteel);\n          fBlade.position.set(2.0, Math.cos(ang) * 0.52, Math.sin(ang) * 0.52);\n          fBlade.rotation.x = ang; fBlade.rotation.y = 0.5;\n          rotorGroup.add(fBlade);\n        }\n        root.add(rotorGroup);\n\n        const statorCoils = new THREE.Group();\n        statorCoils.position.set(0.2, 1.45, 0);\n        for (let c = 0; c < 16; c++) {\n          const ang = (c / 16) * Math.PI * 2;\n          const coil = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.055, 10, 20), bronzeCopper);\n          coil.position.set(0, Math.cos(ang) * 0.72, Math.sin(ang) * 0.72);\n          coil.rotation.y = Math.PI / 2 + ang;\n          coil.scale.set(1, 2.6, 1);\n          statorCoils.add(coil);\n        }\n        root.add(statorCoils);\n\n        const statorFrame = new THREE.Group();\n        statorFrame.position.set(0.2, 1.45, 0);\n        const bodyCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.92, 2.1, 32), blueShell);\n        bodyCyl.rotation.z = Math.PI / 2; statorFrame.add(bodyCyl);\n\n        for (let fin = 0; fin < 24; fin++) {\n          const ang = (fin / 24) * Math.PI * 2;\n          const rib = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.14, 0.04), blueShell);\n          rib.position.set(0, Math.cos(ang) * 0.96, Math.sin(ang) * 0.96);\n          rib.rotation.x = ang;\n          statorFrame.add(rib);\n        }\n\n        const tBox = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.45, 0.75), blueShell);\n        tBox.position.set(0, 1.18, 0); statorFrame.add(tBox);\n        root.add(statorFrame);\n\n        const frontBell = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.75, 0.35, 32), blueShell);\n        frontBell.rotation.z = Math.PI / 2; frontBell.position.set(-1.1, 1.45, 0); root.add(frontBell);\n\n        const rearBell = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.92, 0.35, 32), rearShell);\n        rearBell.rotation.z = Math.PI / 2; rearBell.position.set(1.5, 1.45, 0); root.add(rearBell);\n\n        const fanCover = new THREE.Mesh(new THREE.CylinderGeometry(0.88, 0.88, 0.55, 32), blueShell);\n        fanCover.rotation.z = Math.PI / 2; fanCover.position.set(2.35, 1.45, 0); root.add(fanCover);\n\n        const holoOrange = new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xf97316, emissiveIntensity: 0.9, transparent: true, opacity: 0.85 });\n        const holoBlue = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x38bdf8, emissiveIntensity: 0.9, transparent: true, opacity: 0.75 });\n        const ring1 = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.02, 8, 48), holoOrange);\n        ring1.rotation.y = Math.PI / 2; ring1.position.set(-1.25, 1.45, 0); root.add(ring1);\n        const ring2 = new THREE.Mesh(new THREE.TorusGeometry(1.32, 0.015, 8, 48), holoBlue);\n        ring2.rotation.y = Math.PI / 2; ring2.position.set(-1.35, 1.45, 0); root.add(ring2);\n\n        scene.add(root);\n        return { rotorGroup, holoOrange };\n      };\n\n      const m1 = createRealisticUnit(1.9);\n      const m2 = createRealisticUnit(-1.9);\n      const animate = (t) => {\n        requestAnimationFrame(animate);\n        if (this.commOk && Date.now() - this.lastRx > 6000) {\n          this.commOk = false; this.zeroGroup(this.g1); this.zeroGroup(this.g2);\n        }\n        const run1 = this.commOk && this.g1.running && !this.g1.stopped && Number(this.g1.freq) > 10;\n        const run2 = this.commOk && this.g2.running && !this.g2.stopped && Number(this.g2.freq) > 10;\n        this.g1.rpm += ((run1 ? 1500 : 0) - this.g1.rpm) * 0.08;\n        this.g2.rpm += ((run2 ? 1500 : 0) - this.g2.rpm) * 0.08;\n        if (!run1 && this.g1.rpm < 2) this.g1.rpm = 0;\n        if (!run2 && this.g2.rpm < 2) this.g2.rpm = 0;\n        m1.rotorGroup.rotation.x += (this.g1.rpm / 1500) * 0.28;\n        m2.rotorGroup.rotation.x += (this.g2.rpm / 1500) * 0.28;\n\n        [[this.g1, m1], [this.g2, m2]].forEach(([g, m]) => {\n          const maxT = Math.max.apply(null, g.temps);\n          const col = maxT >= 90 ? (Math.sin(t * 0.015) > 0 ? 0xef4444 : 0x7f1d1d) : maxT >= 80 ? 0xf59e0b : 0xf97316;\n          m.holoOrange.color.setHex(col); m.holoOrange.emissive.setHex(col);\n        });\n\n        camera.position.set(\n          Math.sin(camYaw) * Math.cos(camPitch) * camDist,\n          Math.sin(camPitch) * camDist + 1.3,\n          Math.cos(camYaw) * Math.cos(camPitch) * camDist\n        );\n        camera.lookAt(0, 1.2, 0);\n        renderer.render(scene, camera);\n      };\n      requestAnimationFrame(animate);\n    }\n  },\n  mounted() {\n    if (window.THREE) { this.buildScene(); return; }\n    const s = document.createElement('script');\n    s.src = '/three.min.js';\n    s.onload = () => this.buildScene();\n    document.head.appendChild(s);\n  }\n};\n</script>\n<style scoped>\n.scada-pro { background: #060b14; color: #f8fafc; font-family: 'Segoe UI', system-ui, sans-serif; border-radius: 12px; border: 1px solid #1e3a5f; overflow: hidden; }\n.top-bar { display: flex; justify-content: space-between; align-items: center; padding: 12px 18px; background: linear-gradient(90deg, #0b1628, #0f2342); border-bottom: 1px solid #1e3a5f; flex-wrap: wrap; gap: 10px; }\n.title-box { display: flex; align-items: center; gap: 12px; }\n.status-dot { width: 13px; height: 13px; border-radius: 50%; box-shadow: 0 0 10px currentColor; }\n.title-box h1 { margin: 0; font-size: 16px; color: #38bdf8; }\n.title-box p { margin: 2px 0 0 0; font-size: 12px; color: #cbd5e1; }\n.global-kpi { background: #0f172a; border: 1px solid #38bdf8; padding: 6px 14px; border-radius: 8px; text-align: right; }\n.global-kpi span { display: block; font-size: 10px; color: #94a3b8; font-weight: bold; }\n.global-kpi strong { font-size: 20px; color: #ffffff; }\n.global-kpi small { font-size: 13px; color: #38bdf8; }\n\n.main-layout { display: grid; grid-template-columns: 200px 340px 1fr; gap: 12px; padding: 12px; min-height: 480px; }\n@media (max-width: 1050px) { .main-layout { grid-template-columns: 1fr; } }\n\n.col-left { background: #0b1322; border: 1px solid #1e293b; border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 7px; }\n.sec-lbl { font-size: 10px; font-weight: bold; color: #38bdf8; letter-spacing: 0.5px; border-bottom: 1px solid #1e293b; padding-bottom: 3px; }\n.nav-btn { width: 100%; padding: 10px 11px; border-radius: 7px; font-weight: bold; font-size: 12px; cursor: pointer; border: 1px solid #334155; background: #1e293b; color: #e2e8f0; display: flex; justify-content: space-between; align-items: center; transition: 0.2s; }\n.mini-dot { width: 9px; height: 9px; border-radius: 50%; }\n.nav-btn.active { background: #0284c7; color: #fff; border-color: #38bdf8; }\n.nav-btn.selTab { background: #f8fafc; color: #0f172a; border-color: #ffffff; box-shadow: 0 0 12px rgba(255,255,255,0.35); }\n.btn-m { background: #059669 !important; border-color: #10b981 !important; color: #fff !important; }\n.btn-a { background: #dc2626 !important; border-color: #ef4444 !important; color: #fff !important; }\n.nav-btn:disabled { opacity: 0.35; cursor: not-allowed; }\n\n.col-center { position: relative; background: #050b16; border: 1px solid #1e3a5f; border-radius: 10px; display: flex; justify-content: center; align-items: center; overflow: hidden; min-height: 460px; }\n.hud-top { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; justify-content: space-between; font-size: 11px; background: rgba(6,11,20,0.85); padding: 5px 10px; border-radius: 6px; border: 1px solid #1e3a5f; pointer-events: none; }\n.hud-footer { position: absolute; bottom: 8px; font-size: 11px; color: #94a3b8; background: rgba(6,11,20,0.85); padding: 4px 10px; border-radius: 6px; pointer-events: none; }\n\n.col-right { background: #0b1322; border: 1px solid #1e3a5f; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 14px; }\n.card-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; padding-bottom: 10px; }\n.card-head h2 { margin: 0; font-size: 18px; color: #38bdf8; }\n.g-badge { font-size: 12px; font-weight: bold; }\n.quick-switch { display: flex; gap: 6px; }\n.quick-switch button { padding: 6px 12px; background: #1e293b; color: #cbd5e1; border: 1px solid #334155; border-radius: 6px; font-weight: bold; cursor: pointer; }\n.quick-switch button.qOn { background: #0284c7; color: #fff; border-color: #38bdf8; }\n\n.anim-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; flex: 1; }\n.anim-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; flex: 1; }\n@media (max-width: 1250px) { .anim-grid-3, .anim-grid-4 { grid-template-columns: repeat(2, 1fr); } }\n\n.anim-card { background: #111c30; border: 1px solid #1e3a5f; border-radius: 10px; padding: 14px 10px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; }\n.lbl { font-size: 12px; font-weight: bold; color: #94a3b8; letter-spacing: 0.5px; }\n.giant-num { font-size: 36px; color: #ffffff; font-family: 'Consolas', monospace; margin: 6px 0; }\n.giant-num small { font-size: 18px; color: #38bdf8; }\n.sub-tag { font-size: 11px; color: #64748b; }\n\n.gauge-svg { width: 130px; height: 80px; }\n.smooth-svg { transition: stroke-dashoffset 0.5s ease-out; }\n\n.amp-track { width: 34px; height: 95px; background: #060b14; border: 1px solid #334155; border-radius: 17px; display: flex; align-items: flex-end; overflow: hidden; padding: 3px; }\n.amp-fill { width: 100%; background: linear-gradient(180deg, #38bdf8, #0284c7); border-radius: 14px; transition: height 0.5s ease-out; }\n.amp-fill.flowing { animation: pulseAmp 1.4s infinite alternate; }\n@keyframes pulseAmp { from { filter: brightness(0.9); } to { filter: brightness(1.35); box-shadow: 0 0 12px #38bdf8; } }\n\n.pwr-bar-bg { width: 100%; height: 18px; background: #060b14; border-radius: 9px; overflow: hidden; border: 1px solid #334155; margin: 20px 0; }\n.pwr-bar-fill { height: 100%; background: linear-gradient(90deg, #0284c7, #38bdf8); transition: width 0.5s ease-out; }\n\n.freq-ring { width: 76px; height: 76px; border-radius: 50%; border: 4px dashed #10b981; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 14px; color: #10b981; margin: 6px 0; }\n.spinSlow { animation: spin360 4s linear infinite; }\n@keyframes spin360 { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }\n\n.cos-meter { width: 90px; height: 48px; border-top-left-radius: 50px; border-top-right-radius: 50px; border: 4px solid #334155; border-bottom: none; position: relative; margin: 14px 0 6px 0; }\n.cos-needle { width: 3px; height: 38px; background: #f59e0b; position: absolute; bottom: 0; left: 41px; transform-origin: bottom center; transition: transform 0.5s ease-out; }\n\n.temp-panel { display: flex; flex-direction: column; gap: 12px; flex: 1; }\n.alarm-strip { padding: 8px 12px; border-radius: 8px; font-size: 13px; font-weight: bold; display: flex; justify-content: center; align-items: center; gap: 10px; }\n.ack-mini { background: #0f172a; color: #fff; border: 1px solid #fff; padding: 4px 10px; border-radius: 5px; font-size: 11px; cursor: pointer; font-weight: bold; }\n.thermo-tube { width: 22px; height: 95px; background: #060b14; border: 2px solid #334155; border-radius: 12px; display: flex; align-items: flex-end; padding: 2px; overflow: hidden; }\n.thermo-mercury { width: 100%; border-radius: 10px; transition: height 0.5s ease-out, background 0.3s; }\n</style>",
+        "noerr": 65,
+        "storeOutMessages": true,
+        "passthru": true,
+        "resendOnRefresh": true,
+        "templateScope": "local",
+        "className": "",
+        "x": 390,
+        "y": 360,
+        "wires": [
+            [
+                "7586e542cb0278c9"
+            ]
+        ]
+    },
+    {
+        "id": "8ae8fe4ed6c8912c",
+        "type": "function",
+        "z": "c4b8a1564185094f",
+        "name": "function 2",
+        "func": "const d = msg.payload;\nif (!d || !d.alternateur) return null;\n\n// Récupère la mémoire des deux groupes dans le contexte du flux\nlet g1 = flow.get('g1') || {};\nlet g2 = flow.get('g2') || {};\n\n// Traduit les variables de votre ESP32 vers le format de la scène 3D\nconst formatted = {\n    u12: d.u12,\n    u23: d.u23,\n    u31: d.u31,\n    i1: d.i1,\n    i2: d.i2,\n    i3: d.i3,\n    freq: d.frequence,\n    kw: d.p_kw,\n    cosphi: d.cosphi,\n    temps: [d.t1, d.t2, d.t3, d.t4]\n};\n\nif (d.alternateur === 1) {\n    g1 = formatted;\n    flow.set('g1', g1);\n} else if (d.alternateur === 2) {\n    g2 = formatted;\n    flow.set('g2', g2);\n}\n\n// Envoie l'état complet des 2 groupes à la scène 3D\nmsg.payload = { g1: g1, g2: g2 };\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 360,
+        "y": 240,
+        "wires": [
+            [
+                "95e534eaa7def0f7"
+            ]
+        ]
+    },
+    {
+        "id": "7586e542cb0278c9",
+        "type": "mqtt out",
+        "z": "c4b8a1564185094f",
+        "name": "",
+        "topic": "centrale/commandes",
+        "qos": "",
+        "retain": "false",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "61be669ef77e64a3",
+        "x": 660,
+        "y": 360,
+        "wires": []
+    },
+    {
+        "id": "61be669ef77e64a3",
+        "type": "mqtt-broker",
+        "name": "EMQX Cloud",
+        "broker": "n91e1c6d.aka.eu-central-1.emqxsl.com",
+        "port": "8883",
+        "tls": "88aca24d0fd69e92",
+        "clientid": "",
+        "autoConnect": true,
+        "usetls": true,
+        "protocolVersion": 4,
+        "keepalive": 60,
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthRetain": "false",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closeRetain": "false",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willRetain": "false",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "c4ca5a32e6d0041f",
+        "type": "ui-group",
+        "name": "Supervision Cloud",
+        "page": "350d3a6c8629cd90",
+        "width": "12",
+        "height": "2",
+        "order": 1,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default",
+        "keepLoaded": false,
+        "tab": ""
+    },
+    {
+        "id": "88aca24d0fd69e92",
+        "type": "tls-config",
+        "name": "",
+        "certType": "files",
+        "cert": "",
+        "key": "",
+        "p12": "",
+        "p12name": "",
+        "ca": "",
+        "certname": "",
+        "keyname": "",
+        "caname": "",
+        "servername": "",
+        "verifyservercert": false,
+        "alpnprotocol": "",
+        "certEnv": "",
+        "keyEnv": "",
+        "caEnv": ""
+    },
+    {
+        "id": "350d3a6c8629cd90",
+        "type": "ui-page",
+        "name": "Cloud",
+        "ui": "605b8543db7b6289",
+        "path": "/cloud",
+        "icon": "home",
+        "layout": "grid",
+        "theme": "28eafb456e6e49ba",
+        "breakpoints": [
+            {
+                "name": "Default",
+                "px": "0",
+                "cols": "3"
+            },
+            {
+                "name": "Tablet",
+                "px": "576",
+                "cols": "6"
+            },
+            {
+                "name": "Small Desktop",
+                "px": "768",
+                "cols": "9"
+            },
+            {
+                "name": "Desktop",
+                "px": "1024",
+                "cols": "12"
+            }
+        ],
+        "tabs": [],
+        "order": 2,
+        "className": "",
+        "visible": "true",
+        "disabled": "false"
+    },
+    {
+        "id": "605b8543db7b6289",
+        "type": "ui-base",
+        "name": "My Dashboard",
+        "path": "/dashboard",
+        "appIcon": "",
+        "includeClientData": true,
+        "acceptsClientConfig": [
+            "ui-notification",
+            "ui-control"
+        ],
+        "showPathInSidebar": false,
+        "headerContent": "page",
+        "navigationStyle": "default",
+        "titleBarStyle": "default",
+        "showReconnectNotification": true,
+        "notificationDisplayTime": 1,
+        "showDisconnectNotification": true,
+        "allowInstall": false
+    },
+    {
+        "id": "28eafb456e6e49ba",
+        "type": "ui-theme",
+        "name": "Theme Name",
+        "colors": {
+            "surface": "#21222c",
+            "primary": "#bd93f9",
+            "bgPage": "#282a36",
+            "groupBg": "#343746",
+            "groupOutline": "#44475a"
+        },
+        "sizes": {
+            "density": "default",
+            "pagePadding": "12px",
+            "groupGap": "12px",
+            "groupBorderRadius": "4px",
+            "widgetGap": "12px"
+        }
+    },
+    {
+        "id": "78981fa0b7f8c2cb",
+        "type": "global-config",
+        "env": [],
+        "modules": {
+            "@flowfuse/node-red-dashboard": "1.36.1"
+        }
+    }
+]
